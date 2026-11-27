@@ -33,12 +33,12 @@ class JwtAuthenticatedUserFactoryTest {
                 .claim("tenantId", UUID.randomUUID().toString())
                 .build();
 
-        assertThrows(IllegalArgumentException.class, () -> factory.create(jwt));
+        assertThrows(InvalidJwtClaimsException.class, () -> factory.create(jwt));
     }
 
     @Test
     void shouldRejectInvalidTenantIdClaim() {
-        assertThrows(IllegalArgumentException.class, () -> factory.create(jwt("invalid-tenant-id", UUID.randomUUID().toString())));
+        assertThrows(InvalidJwtClaimsException.class, () -> factory.create(jwt("invalid-tenant-id", UUID.randomUUID().toString())));
     }
 
     private Jwt jwt(String tenantId, String ownerId) {

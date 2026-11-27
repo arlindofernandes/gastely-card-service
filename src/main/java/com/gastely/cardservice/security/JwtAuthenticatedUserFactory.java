@@ -19,13 +19,13 @@ public class JwtAuthenticatedUserFactory {
         String claimValue = jwt.getClaimAsString(claimName);
 
         if (claimValue == null || claimValue.isBlank()) {
-            throw new IllegalArgumentException("JWT claim '%s' is required".formatted(claimName));
+            throw new InvalidJwtClaimsException();
         }
 
         try {
             return UUID.fromString(claimValue);
         } catch (IllegalArgumentException exception) {
-            throw new IllegalArgumentException("JWT claim '%s' must be a UUID".formatted(claimName), exception);
+            throw new InvalidJwtClaimsException();
         }
     }
 }
