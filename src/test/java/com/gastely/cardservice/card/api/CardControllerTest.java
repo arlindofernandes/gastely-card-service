@@ -5,12 +5,14 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.hamcrest.Matchers.containsString;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.math.BigDecimal;
@@ -55,6 +57,31 @@ class CardControllerTest {
                 .andExpect(status().isUnauthorized())
                 .andExpect(header().string("Content-Type", MediaType.APPLICATION_PROBLEM_JSON_VALUE))
                 .andExpect(jsonPath("$.code").value("unauthorized"));
+    }
+
+    @Test
+    void shouldExposePublicOpenApiJsonWithCardOperationsAndBearerSecurity() throws Exception {
+        mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.paths['/api/v1/cards'].get").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/cards'].post").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/cards/{cardId}'].get").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/cards/{cardId}'].put").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/cards/{cardId}/status'].patch").exists())
+                .andExpect(jsonPath("$.components.securitySchemes.bearerAuth.type").value("http"))
+                .andExpect(jsonPath("$.components.securitySchemes.bearerAuth.scheme").value("bearer"))
+                .andExpect(jsonPath("$.security[0].bearerAuth").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/cards'].post.responses.400").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/cards'].post.responses.409").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/cards/{cardId}'].get.responses.404").exists());
+    }
+
+    @Test
+    void shouldExposePublicOpenApiYaml() throws Exception {
+        mockMvc.perform(get("/v3/api-docs.yaml"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("openapi:")))
+                .andExpect(content().string(containsString("/api/v1/cards:")));
     }
 
     @Test
