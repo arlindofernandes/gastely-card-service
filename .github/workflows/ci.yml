@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Test and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: carddb
+          POSTGRES_USER: card
+          POSTGRES_PASSWORD: card
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U card -d carddb"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      CARD_DB_URL: jdbc:postgresql://localhost:5432/carddb
+      CARD_DB_USERNAME: card
+      CARD_DB_PASSWORD: card
+      AUTH_JWK_SET_URI: http://localhost:8080/.well-known/jwks.json
+      AUTH_JWT_ISSUER: auth-service-dev
+      AUTH_JWT_AUDIENCE: auth-service-clients
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Make Maven Wrapper executable
+        run: chmod +x mvnw
+
+      - name: Run tests
+        run: ./mvnw -B test
+
+      - name: Package application
+        run: ./mvnw -B -DskipTests package
+
+      - name: Build container image
+        run: docker build --tag gastely-card-service:ci .
